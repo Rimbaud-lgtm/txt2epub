@@ -1,0 +1,141 @@
+.page {
+  padding: 24rpx 28rpx 60rpx;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 40rpx;
+  font-weight: 600;
+}
+
+.link {
+  font-size: 26rpx;
+  color: #576b95;
+}
+
+.stepbar {
+  display: flex;
+  margin: 24rpx 0 20rpx;
+}
+
+.step {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #999;
+  padding: 12rpx 0;
+  border-bottom: 4rpx solid #e5e5e5;
+}
+
+.step.on {
+  color: #07c160;
+  border-bottom-color: #07c160;
+}
+
+.status {
+  font-size: 27rpx;
+  color: #333;
+  margin-bottom: 12rpx;
+}
+
+.error {
+  font-size: 26rpx;
+  color: #fa5151;
+  background: #fff1f0;
+  border-radius: 10rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 12rpx;
+  word-break: break-all;
+}
+
+.hint {
+  font-size: 23rpx;
+  color: #999;
+  line-height: 1.6;
+  margin-bottom: 12rpx;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-top: 20rpx;
+}
+
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.kv {
+  display: flex;
+  font-size: 26rpx;
+  margin: 10rpx 0;
+}
+
+.k {
+  color: #888;
+  min-width: 170rpx;
+}
+
+.v {
+  flex: 1;
+  color: #222;
+  word-break: break-all;
+}
+
+.field {
+  margin-top: 22rpx;
+}
+
+.label {
+  font-size: 25rpx;
+  color: #666;
+  margin-bottom: 10rpx;
+}
+
+.input {
+  border: 1rpx solid #e5e5e5;
+  border-radius: 10rpx;
+  padding: 16rpx 20rpx;
+  font-size: 28rpx;
+}
+
+.btnrow {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 14rpx;
+}
+
+.mini {
+  margin: 0;
+}
+
+.preview {
+  margin-top: 24rpx;
+  border-top: 1rpx solid #f0f0f0;
+  padding-top: 18rpx;
+}
+
+.subtitle {
+  font-size: 26rpx;
+  font-weight: 600;
+  margin-bottom: 10rpx;
+}
+
+.chapter {
+  font-size: 25rpx;
+  color: #555;
+  line-height: 1.8;
+}
+
+.footer {
+  margin-top: 36rpx;
+  text-align: center;
+}

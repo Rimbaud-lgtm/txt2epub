@@ -1,0 +1,118 @@
+<view class="page">
+  <view class="head">
+    <view class="title">TXT 转 EPUB</view>
+    <view class="link" bindtap="onOpenPrivacy">隐私说明</view>
+  </view>
+
+  <view class="stepbar">
+    <view class="step {{step >= 1 ? 'on' : ''}}">1 选取</view>
+    <view class="step {{step >= 2 ? 'on' : ''}}">2 预览与元数据</view>
+    <view class="step {{step >= 3 ? 'on' : ''}}">3 转换与下载</view>
+  </view>
+
+  <view class="status">{{status}}</view>
+  <view wx:if="{{errorText}}" class="error">{{errorText}}</view>
+  <view wx:if="{{limitsText}}" class="hint">{{limitsText}}</view>
+
+  <view wx:if="{{sessionPassed}}" class="card">
+    <view class="card-title">1. 选取 TXT</view>
+    <view class="hint">从微信聊天记录中选择 .txt 文件。正文只上传云存储，不经过云函数请求体。</view>
+    <button disabled="{{running}}" bindtap="onChooseTxt">选择 TXT 文件</button>
+    <view wx:if="{{fileName}}" class="kv">
+      <text class="k">已选文件</text>
+      <text class="v">{{fileName}}</text>
+    </view>
+    <view wx:if="{{txtUsage}}" class="kv">
+      <text class="k">TXT 用量</text>
+      <text class="v">{{txtUsage}}</text>
+    </view>
+    <button wx:if="{{fileName && !txtFileID}}" type="primary" disabled="{{running}}" bindtap="onUploadAndAnalyze">上传并分析</button>
+  </view>
+
+  <view wx:if="{{txtFileID}}" class="card">
+    <view class="card-title">2. 分析结果与元数据</view>
+    <view class="kv">
+      <text class="k">识别编码</text>
+      <text class="v">{{encoding}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">章节数</text>
+      <text class="v">{{chapterCount}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">行数 / 字数</text>
+      <text class="v">{{totalLines}} / {{totalWords}}</text>
+    </view>
+
+    <view class="field">
+      <view class="label">书名（≤120 字）</view>
+      <input class="input" value="{{title}}" maxlength="120" placeholder="书名" bindinput="onTitleInput" />
+    </view>
+    <view class="field">
+      <view class="label">作者（≤80 字）</view>
+      <input class="input" value="{{author}}" maxlength="80" placeholder="作者" bindinput="onAuthorInput" />
+    </view>
+
+    <view class="field">
+      <view class="label">封面（可选，jpg / jpeg / png）</view>
+      <view wx:if="{{coverName}}" class="kv">
+        <text class="k">已选封面</text>
+        <text class="v">{{coverName}}</text>
+      </view>
+      <view wx:if="{{coverUsage}}" class="kv">
+        <text class="k">封面用量</text>
+        <text class="v">{{coverUsage}}</text>
+      </view>
+      <view class="btnrow">
+        <button class="mini" size="mini" disabled="{{running}}" bindtap="onChooseCover">选择封面</button>
+        <button class="mini" size="mini" wx:if="{{coverFileID}}" disabled="{{running}}" bindtap="onClearCover">移除封面</button>
+      </view>
+    </view>
+
+    <view wx:if="{{chapterTitles.length}}" class="preview">
+      <view class="subtitle">章节标题预览（{{chapterTitles.length}} 条）</view>
+      <view wx:for="{{chapterTitles}}" wx:key="*this" class="chapter">{{item}}</view>
+    </view>
+
+    <button type="primary" disabled="{{running}}" bindtap="onConvert">开始转换</button>
+  </view>
+
+  <view wx:if="{{outputFileID}}" class="card">
+    <view class="card-title">3. 转换完成</view>
+    <view class="kv">
+      <text class="k">文件名</text>
+      <text class="v">{{outputFileName}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">EPUB 用量</text>
+      <text class="v">{{epubUsage}}</text>
+    </view>
+    <view wx:if="{{shardCount > 1}}" class="kv">
+      <text class="k">分片</text>
+      <text class="v">共 {{shardCount}} 片，每片一个 EPUB</text>
+    </view>
+    <view wx:for="{{outputs}}" wx:key="fileID" class="kv">
+      <text class="k">{{index + 1}}.</text>
+      <text class="v">{{item.fileName}}（{{item.sizeText}}）</text>
+    </view>
+    <view class="kv">
+      <text class="k">outputFileID</text>
+      <text class="v">{{outputFileID}}</text>
+    </view>
+        <button wx:if="{{outputs.length > 1 && !mergedReady}}" type="primary" disabled="{{running}}" bindtap="onMerge">合并成一本 EPUB</button>
+    <view wx:if="{{mergedSizeText}}" class="kv">
+      <text class="k">合并后</text>
+      <text class="v">{{mergedSizeText}}</text>
+</view>
+        <button wx:if="{{mergedReady}}" type="primary" disabled="{{running}}" bindtap="onExportMerged">保存 / 分享合并后的 EPUB</button>
+    <button type="primary" disabled="{{running}}" bindtap="onSaveOrShare">{{shardCount > 1 ? "逐个保存 / 分享 EPUB" : "保存 / 分享 EPUB"}}</button>
+    <view wx:if="{{savedPath}}" class="kv">
+      <text class="k">已保存到</text>
+      <text class="v">{{savedPath}}</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <button size="mini" disabled="{{running}}" bindtap="onReset">重新开始</button>
+  </view>
+</view>

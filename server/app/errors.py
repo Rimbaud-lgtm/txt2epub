@@ -1,0 +1,32 @@
+"""Safe and uniform public API errors."""
+from enum import Enum
+
+
+class ErrorCode(str, Enum):
+    INVALID_REQUEST = "INVALID_REQUEST"
+    AUTH_REQUIRED = "AUTH_REQUIRED"
+    LOCAL_API_DISABLED = "LOCAL_API_DISABLED"
+    FILE_TOO_LARGE = "FILE_TOO_LARGE"
+    TXT_EMPTY = "TXT_EMPTY"
+    TXT_DECODE_FAILED = "TXT_DECODE_FAILED"
+    CHAPTER_PARSE_FAILED = "CHAPTER_PARSE_FAILED"
+    CHAPTER_LIMIT_EXCEEDED = "CHAPTER_LIMIT_EXCEEDED"
+    COVER_INVALID = "COVER_INVALID"
+    EPUB_TEXT_INVALID = "EPUB_TEXT_INVALID"
+    EPUB_BUILD_FAILED = "EPUB_BUILD_FAILED"
+    EPUB_TOO_LARGE = "EPUB_TOO_LARGE"
+    EPUB_VALIDATION_FAILED = "EPUB_VALIDATION_FAILED"
+    STORAGE_NOT_CONFIGURED = "STORAGE_NOT_CONFIGURED"
+    STORAGE_NOT_FOUND = "STORAGE_NOT_FOUND"
+    CLOUD_DOWNLOAD_FAILED = "CLOUD_DOWNLOAD_FAILED"
+    CLOUD_UPLOAD_FAILED = "CLOUD_UPLOAD_FAILED"
+    SERVICE_BUSY = "SERVICE_BUSY"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+
+
+class APIError(Exception):
+    def __init__(self, code, message, status_code):
+        super().__init__(message)
+        self.code = ErrorCode(code)
+        self.message = message
+        self.status_code = status_code

@@ -1,0 +1,5 @@
+# TXT 转 EPUB 统一实现依赖
+kivy>=2.2.0
+chardet>=5.0.0
+pyinstaller>=6.0.0
+pywin32>=306
