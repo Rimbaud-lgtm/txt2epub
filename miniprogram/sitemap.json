@@ -1,0 +1,9 @@
+{
+  "desc": "TXT2EPUB 为个人工具，页面不参与微信索引。",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

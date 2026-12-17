@@ -1,0 +1,59 @@
+{
+  "generated_at_utc": "2026-09-28T09:05:11.643922+00:00",
+  "measurement_scope": "Standalone analyze_txt plus convert endpoint computation (chapter preflight, core.convert_txt_to_epub, and explicit validate_epub); multipart transfer and HTTP round-trip are excluded.",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python_version": "3.11.16",
+  "limits": {
+    "txt_bytes": 31457280,
+    "cover_bytes": 10485760,
+    "chapters": 20000,
+    "epub_bytes": 104857600
+  },
+  "cases": [
+    {
+      "input_file_bytes": 65536,
+      "chapter_count": 10,
+      "analyze_seconds": 0.006,
+      "convert_seconds": 0.01,
+      "convert_preflight_seconds": 0.002,
+      "core_convert_seconds": 0.007,
+      "service_validate_seconds": 0.001,
+      "epub_bytes": 18348,
+      "process_peak_memory_bytes": 25665536,
+      "process_peak_memory_mib": 24.48,
+      "python_version": "3.11.16",
+      "chardet_version": "5.2.0",
+      "case": "small_64KiB"
+    },
+    {
+      "input_file_bytes": 10485760,
+      "chapter_count": 700,
+      "analyze_seconds": 0.295,
+      "convert_seconds": 0.81,
+      "convert_preflight_seconds": 0.296,
+      "core_convert_seconds": 0.483,
+      "service_validate_seconds": 0.03,
+      "epub_bytes": 1458784,
+      "process_peak_memory_bytes": 59998208,
+      "process_peak_memory_mib": 57.22,
+      "python_version": "3.11.16",
+      "chardet_version": "5.2.0",
+      "case": "about_10MiB_700_chapters"
+    },
+    {
+      "input_file_bytes": 30408704,
+      "chapter_count": 2000,
+      "analyze_seconds": 0.848,
+      "convert_seconds": 2.332,
+      "convert_preflight_seconds": 0.849,
+      "core_convert_seconds": 1.396,
+      "service_validate_seconds": 0.082,
+      "epub_bytes": 4190598,
+      "process_peak_memory_bytes": 118665216,
+      "process_peak_memory_mib": 113.17,
+      "python_version": "3.11.16",
+      "chardet_version": "5.2.0",
+      "case": "near_30MiB_2000_chapters"
+    }
+  ]
+}

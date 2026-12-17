@@ -1,0 +1,30 @@
+# Local Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+# Build outputs and vendored runtime bundles
+/bin/
+/dist/
+/dist_*/
+/build/
+/pydeps/
+*.apk
+*.exe
+*.log
+# Generated EPUBs and local sample text
+*.epub
+/test_sample.txt
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*

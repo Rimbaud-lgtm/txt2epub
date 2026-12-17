@@ -1,0 +1,1 @@
+"""FastAPI app for the local TXT2EPUB service."""

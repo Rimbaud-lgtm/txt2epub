@@ -1,0 +1,32 @@
+<view class="page">
+  <view class="h1">隐私说明</view>
+  <view class="note">以下内容描述本小程序当前的实现行为，不是法律文本。</view>
+
+  <view class="h2">1. 会处理哪些数据</view>
+  <view class="p">· 你主动选择的 TXT 文件（正文内容）；</view>
+  <view class="p">· 你可选上传的封面图片；</view>
+  <view class="p">· 转换生成并返回给你的 EPUB 文件；</view>
+  <view class="p">· 你的微信小程序用户标识（openid），用于把文件隔离到你自己的目录。</view>
+
+  <view class="h2">2. 数据放在哪里</view>
+  <view class="p">TXT、封面与生成的 EPUB 都存放在本小程序所属云开发环境的云存储中，路径以你的 openid 作为一级目录（users/&lt;openid&gt;/…）。云存储访问权限为「仅创建者及管理员可读写」，因此其他用户无法读取你的文件。</view>
+  <view class="p">云函数只接收文件的存储标识（fileID）并从云存储读取，小说正文不经过云函数的请求体。</view>
+
+  <view class="h2">3. 会记录什么日志</view>
+  <view class="p">为排查故障，小程序会记录流程节点日志：事件名、状态码、文件大小、耗时。这些日志通过微信小程序实时日志上报到微信侧后台。</view>
+  <view class="p">不会记录小说正文、openid、fileID 或任何密钥。</view>
+
+  <view class="h2">4. 不会做的事</view>
+  <view class="p">· 不接入第三方统计、广告或画像 SDK；</view>
+  <view class="p">· 不把你的文件分享给其他用户；</view>
+  <view class="p">· 不上传到本云开发环境之外的存储。</view>
+
+  <view class="h2">5. 保留与删除</view>
+  <view class="p">转换成功后，上传的 TXT 与封面不会被自动删除；当前也没有自动过期清理策略。文件会一直保留在你的云存储目录中，直到被删除。</view>
+  <view class="p">如需清理，请在小程序内或云开发控制台的云存储中删除 users/&lt;你的目录&gt;/ 下的对象。删除是不可恢复的操作。</view>
+
+  <view class="h2">6. 单次处理限制</view>
+  <view class="p">{{limitsText}}</view>
+
+  <button class="back" size="mini" bindtap="onBack">返回</button>
+</view>

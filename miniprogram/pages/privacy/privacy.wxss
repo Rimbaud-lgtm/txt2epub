@@ -1,0 +1,32 @@
+.page {
+  padding: 24rpx 28rpx 60rpx;
+}
+
+.h1 {
+  font-size: 40rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.note {
+  font-size: 24rpx;
+  color: #999;
+  margin-bottom: 28rpx;
+}
+
+.h2 {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 28rpx 0 10rpx;
+}
+
+.p {
+  font-size: 27rpx;
+  line-height: 1.7;
+  color: #444;
+  margin-bottom: 8rpx;
+}
+
+.back {
+  margin-top: 44rpx;
+}

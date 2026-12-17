@@ -1,0 +1,173 @@
+name: Release Windows EXE and Android APK
+
+# 推送 v* tag：打包 EXE 和 APK，并附加到同名 Release。
+# 手动运行（Actions 页面）：只打包并上传构建产物，不创建 Release。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows-exe:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build EXE with PyInstaller
+        timeout-minutes: 15
+        env:
+          # Windows runner console is cp1252; build_exe.py prints Chinese.
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: utf-8
+          # PyInstaller's Kivy hook opens a window while collecting modules.
+          # The runner only has OpenGL 1.1, so use ANGLE (OpenGL ES over
+          # Direct3D) instead; otherwise Kivy shows an error box and hangs.
+          KIVY_GL_BACKEND: angle_sdl2
+        run: python build_exe.py
+
+      - name: Verify build output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/TXT转EPUB.exe")) {
+            throw "dist/TXT转EPUB.exe was not produced"
+          }
+          # GitHub turns non-ASCII characters in release file names into dots,
+          # so publish under an ASCII name like txt2epub-1.2.0-windows.exe.
+          $line = Select-String -Path buildozer.spec -Pattern '^version\s*=\s*(.+)$' | Select-Object -First 1
+          if (-not $line) { throw "version not found in buildozer.spec" }
+          $version = $line.Matches[0].Groups[1].Value.Trim()
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item "dist/TXT转EPUB.exe" "release/txt2epub-$version-windows.exe"
+          Get-ChildItem release | Format-Table Name, Length
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: release/*.exe
+          if-no-files-found: error
+
+  build-android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git zip unzip autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev ccache
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          # p4a master now builds with Python 3.14 and fails; pin a known-good pair.
+          python -m pip install "buildozer==1.5.0" "cython<3"
+
+      - name: Cache Android SDK, NDK and toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: buildozer-${{ runner.os }}-
+
+      - name: Prepare Android SDK
+        # Buildozer otherwise picks the newest build-tools, which is a release
+        # candidate (38.0.0-rc1) that sdkmanager refuses under the name
+        # buildozer uses. Install stable packages ourselves and tell buildozer
+        # not to update them.
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK"
+          if [ ! -x "$SDK/tools/bin/sdkmanager" ]; then
+            rm -rf "$SDK/tools"
+            cp -r "$ANDROID_SDK_ROOT/cmdline-tools/latest" "$SDK/tools"
+          fi
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
+          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" \
+            "platform-tools" "platforms;android-33" "build-tools;34.0.0"
+          ls "$SDK/build-tools"
+
+      - name: Build debug APK
+        env:
+          APP_ANDROID_SKIP_UPDATE: "True"
+        run: |
+          # buildozer.spec 里的 build_dir 指向本机 Docker 路径，CI 里改用默认目录
+          sed -i '/^build_dir *=/d' buildozer.spec
+          yes | buildozer android debug
+
+      - name: Verify build output
+        # Publish under a plain ASCII name like txt2epub-1.2.0-android.apk.
+        run: |
+          ls -la bin/
+          apk=$(ls bin/*.apk | head -n 1)
+          test -n "$apk"
+          version=$(sed -n 's/^version *= *//p' buildozer.spec | head -n 1 | tr -d '[:space:]')
+          test -n "$version"
+          mkdir -p release
+          cp "$apk" "release/txt2epub-${version}-android.apk"
+          ls -la release/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/*.apk
+          if-no-files-found: error
+
+  attach-to-release:
+    name: Attach EXE and APK to the release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build-windows-exe, build-android-apk]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Attach files to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          fail_on_unmatched_files: true

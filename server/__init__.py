@@ -1,0 +1,1 @@
+"""Local TXT→EPUB service package."""
