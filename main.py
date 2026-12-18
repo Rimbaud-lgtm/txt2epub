@@ -99,7 +99,7 @@ from kivy.graphics import (
     Scale,
     Translate,
 )
-from kivy.properties import ListProperty, NumericProperty
+from kivy.properties import ListProperty, NumericProperty, StringProperty
 
 
 # ============ 3. UI 主题与路径工具 ============
@@ -575,6 +575,99 @@ class Hairline(Widget):
         self._rect.size = (max(0, self.width - self._inset), 1)
 
 
+class ReadingPane(ScrollView):
+    """只读长文：把文字切成几段 Label 放进 ScrollView。
+
+    以前正文和日志用只读 TextInput，安卓上一长按或双击就弹出「Select All」，
+    手指一拖又变成选字，没法往下滑。Label 不能选字，滑动全交给 ScrollView。
+    分段是因为一个 Label 就是一张贴图，整章塞进一张会超过手机显卡的尺寸上限。
+    """
+
+    text = StringProperty('')
+    CHUNK_CHARS = 400
+
+    def __init__(self, text='', font_size=None, color=TEXT_COLOR, line_height=1.45,
+                 padding=(0, 0), font_name=None, fill=False, stick_to_end=False, **kwargs):
+        kwargs.setdefault('do_scroll_x', False)
+        kwargs.setdefault('bar_width', dp(3))
+        kwargs.setdefault('bar_color', _rgb('#A8763C', 0.45))
+        kwargs.setdefault('bar_inactive_color', _rgb('#A8763C', 0.15))
+        super().__init__(**kwargs)
+        self._label_style = dict(
+            font_size=font_size or sp(14),
+            color=color,
+            line_height=line_height,
+            halign='left',
+            valign='top',
+        )
+        if font_name:
+            self._label_style['font_name'] = font_name
+        self._stick_to_end = stick_to_end
+        self._column = BoxLayout(orientation='vertical', size_hint_y=None,
+                                 padding=[padding[0], padding[1]], spacing=0)
+        self._column.bind(minimum_height=self._column.setter('height'))
+        self._column.bind(height=self._keep_end)
+        self.add_widget(self._column)
+        if fill:
+            with self.canvas.before:
+                Color(*FILL_COLOR)
+                self._fill = RoundedRectangle(radius=[dp(11)])
+            self.bind(pos=self._sync_fill, size=self._sync_fill)
+        self.bind(text=self._rebuild)
+        self.text = text
+
+    def _sync_fill(self, *_):
+        self._fill.pos = self.pos
+        self._fill.size = self.size
+
+    @classmethod
+    def split_chunks(cls, text):
+        """按行把文字拼成不超过 CHUNK_CHARS 字的块；单行太长就硬切开。"""
+        chunks, current = [], ''
+        for line in text.split('\n'):
+            while len(line) > cls.CHUNK_CHARS:
+                if current:
+                    chunks.append(current)
+                    current = ''
+                cut = cls._cut_point(line)
+                chunks.append(line[:cut])
+                line = line[cut:]
+            if current and len(current) + 1 + len(line) > cls.CHUNK_CHARS:
+                chunks.append(current)
+                current = line
+            else:
+                current = line if not current else current + '\n' + line
+        if current:
+            chunks.append(current)
+        return chunks
+
+    @classmethod
+    def _cut_point(cls, line):
+        # 尽量切在句号、问号这类标点后面，读起来不突兀
+        window = line[:cls.CHUNK_CHARS]
+        best = max(window.rfind(mark) for mark in '。！？；…」”.!?;')
+        return best + 1 if best >= cls.CHUNK_CHARS // 2 else cls.CHUNK_CHARS
+
+    def _rebuild(self, *_):
+        self._column.clear_widgets()
+        for chunk in self.split_chunks(self.text):
+            label = Label(text=chunk, size_hint_y=None, **self._label_style)
+            label.bind(width=lambda lbl, w: setattr(lbl, 'text_size', (w, None)),
+                       texture_size=lambda lbl, size: setattr(lbl, 'height', size[1]))
+            self._column.add_widget(label)
+        self.scroll_y = 0 if self._stick_to_end else 1
+
+    def _keep_end(self, *_):
+        if self._stick_to_end:
+            self.scroll_y = 0
+
+    def on_touch_down(self, touch):
+        # 用户自己动手滑了，就不再自动跳到底部
+        if self.collide_point(*touch.pos):
+            self._stick_to_end = False
+        return super().on_touch_down(touch)
+
+
 def make_label(text, color=TEXT_COLOR, size=14, bold=False, height=None,
                halign='left', wrap=False, **kwargs):
     """左对齐标签：单行超长时从中间省略，wrap=True 时自动换行。"""
@@ -733,14 +826,12 @@ class ChapterPreviewModal(Sheet):
         self.content_title = make_label('正文预览', TEXT_COLOR, 15, bold=True, height=dp(30))
         layout.add_widget(self.content_title)
 
-        self.content_view = SoftInput(
+        self.content_view = ReadingPane(
             text='请点击上方章节查看具体正文内容',
-            readonly=True,
-            multiline=True,
             font_size=sp(14),
-            line_spacing=dp(4),
-            padding=[dp(14), dp(12)],
-            scroll_y=1
+            line_height=1.35,
+            padding=(dp(14), dp(12)),
+            fill=True,
         )
         layout.add_widget(self.content_view)
 
@@ -1398,21 +1489,14 @@ class ChapterSheet(ModalView):
                                   height=dp(20)))
         box.add_widget(Hairline())
         body = preview_text(chapter.content, '\u3000\u3000') or '（本章暂无正文）'
-        reader = TextInput(
+        reader = ReadingPane(
             text=body,
-            readonly=True,
-            multiline=True,
             font_size=sp(15.5),
-            line_spacing=dp(9),
-            foreground_color=_rgb('#3A3631'),
-            background_normal='',
-            background_active='',
-            background_color=(0, 0, 0, 0),
-            cursor_color=(0, 0, 0, 0),
-            selection_color=_rgb('#A8763C', 0.22),
-            padding=[0, dp(10)],
+            line_height=1.5,
+            color=_rgb('#3A3631'),
+            padding=(0, dp(10)),
+            font_name=SERIF_FONT,
         )
-        serif(reader)
         box.add_widget(reader)
         self._reader = reader
         self.add_widget(box)
@@ -1438,8 +1522,7 @@ class ChapterSheet(ModalView):
         Clock.schedule_once(self._to_top, 0)
 
     def _to_top(self, _dt):
-        self._reader.cursor = (0, 0)
-        self._reader.scroll_y = 0
+        self._reader.scroll_y = 1
 
     def dismiss(self, *args, **kwargs):
         if self._closing:
@@ -1856,14 +1939,14 @@ class MainScreen(BoxLayout):
     
     def show_full_log(self, instance):
         sheet = Sheet(title='系统日志', size_hint=(0.94, 0.88))
-        log_view = SoftInput(
-            text=self.log_console.text,
-            readonly=True,
-            multiline=True,
+        log_view = ReadingPane(
+            text=self.log_console.text.rstrip('\n'),
             font_size=sp(12.5),
-            foreground_color=_rgb('#55524C'),
-            padding=[dp(14), dp(12)],
-            scroll_y=0
+            color=_rgb('#55524C'),
+            line_height=1.3,
+            padding=(dp(14), dp(12)),
+            fill=True,
+            stick_to_end=True,
         )
         close_button = SpringButton(
             variant='primary',
